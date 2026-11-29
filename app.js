@@ -4262,6 +4262,11 @@ function confirmCustomPopup() {
   if (action) action();
 }
 
+window.showCustomPopup = showCustomPopup;
+window.closeCustomPopup = closeCustomPopup;
+window.showCustomConfirm = showCustomConfirm;
+window.confirmCustomPopup = confirmCustomPopup;
+
 window.alert = function(message) {
   const text = String(message);
 
