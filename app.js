@@ -852,7 +852,8 @@ transactions.push([
   t.platform || "",
   t.note || ""
 ]);
-
+      });
+    
     (session.expenses || []).forEach(e => {
       expenses.push([
         day.date, e.time || "", e.category || "",
