@@ -2032,9 +2032,8 @@ function calculateTotals(day) {
     const amount = Number(t.amount) || 0;
     const charge = Number(t.charge) || 0;
 
-    totals.business += amount;
-
     if (t.type === "AEPS") {
+      totals.business += amount;
       totals.aeps += amount;
 
       if (t.platform === "Biznext") totals.biznext += amount;
@@ -2071,6 +2070,7 @@ function calculateTotals(day) {
     }
 
     if (t.type === "SERVICE") {
+      totals.business += amount;
       const cashReceived = Number(t.cashAmount) || 0;
       const onlineReceived = Number(t.onlineAmount) || 0;
 
@@ -2128,11 +2128,6 @@ totals.expenses = (day.expenses || []).reduce(
   (sum, expense) => sum + (Number(expense.amount) || 0),
   0
 );
-  
-  totals.expenses = (day.expenses || []).reduce(
-    (sum, expense) => sum + (Number(expense.amount) || 0),
-    0
-  );
 
 totals.cashNetProfit =
   totals.cashProfit - totals.cashExpenses;
@@ -2173,7 +2168,8 @@ function calculateDailyTotals(day) {
     "netProfit",
     "business",
     "charges",
-    "serviceIncome"
+    "serviceIncome",
+    "serviceExpenses"
   ];
 
   sumKeys.forEach(key => {
@@ -2324,7 +2320,7 @@ if (!Number.isFinite(charge) || charge < 0) {
 
   const totals = calculateTotals(day);
 
-  if (type === "C+" && amount > totals.online) {
+  if (type === "C+" && amount - (chargePaymentMethod === "ONLINE" ? charge : 0) > totals.online ) {
     showCustomPopup(
       "Insufficient Balance",
       "You don't have enough online balance.",
@@ -2345,7 +2341,7 @@ if (!Number.isFinite(charge) || charge < 0) {
     return;
   }
 
-  if (type === "AEPS" && amount > totals.cash) {
+  if (type === "AEPS" &&   amount - (chargePaymentMethod === "CASH" ? charge : 0) > totals.cash ) {
     showCustomPopup(
       "Insufficient Balance",
       "You don't have enough cash for this AEPS transaction.",
