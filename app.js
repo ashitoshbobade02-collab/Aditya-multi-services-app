@@ -1209,9 +1209,13 @@ function syncOpeningWalletFields() {
 
 function startBusinessDay() {
   if (data.currentDay) {
-    alert("A business day is already running.");
-    return;
-  }
+  showCustomPopup(
+    "Business Day Already Running",
+    "A business day is already active.",
+    "error"
+  );
+  return;
+}
 
   syncOpeningWalletFields();
 
@@ -1296,7 +1300,7 @@ if (existingIndex !== -1) {
   persist();
   refreshDashboard();
   openAppScreen("home");
-  alert("Business day started successfully!");
+  showCustomPopup("Business Day Started","Your business day has started successfully.", "success");
 }
 
 function currentDay() {
