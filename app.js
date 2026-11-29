@@ -685,14 +685,18 @@ function generateReport() {
   return;
 }
   const totals = {
-    cashProfit: 0,
-    onlineProfit: 0,
-    profit: 0,
-    cashNetProfit: 0,
-    onlineNetProfit: 0,
-    netProfit: 0,
-    expenses: 0
-  };
+  business: 0,
+  charges: 0,
+  serviceIncome: 0,
+  serviceExpenses: 0,
+  cashProfit: 0,
+  onlineProfit: 0,
+  profit: 0,
+  cashNetProfit: 0,
+  onlineNetProfit: 0,
+  netProfit: 0,
+  expenses: 0
+};
 
   const rows = days.map(day => {
     const t = calculateDailyTotals(day);
@@ -773,25 +777,39 @@ function exportExcel() {
     const ws = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, name);
   };
+  
+const summary = [
+  ["ADITYA MULTI SERVICES - BUSINESS REPORT"],
+  ["From", report.startDate],
+  ["To", report.endDate],
+  [],
+  ["Business Summary", "Amount"],
+  ["Business Total", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).business) || 0), 0)],
+  ["Customer Charges", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).charges) || 0), 0)],
+  ["Service Income", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).serviceIncome) || 0), 0)],
+  ["Service Expenses", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).serviceExpenses) || 0), 0)],
+  [],
+  ["Profit Summary", "Amount"],
+  ["Cash Profit", report.totals.cashProfit],
+  ["Online Profit", report.totals.onlineProfit],
+  ["Total Profit", report.totals.profit],
+  ["Cash Net Profit", report.totals.cashNetProfit],
+  ["Online Net Profit", report.totals.onlineNetProfit],
+  ["Total Expenses", report.totals.expenses],
+  ["Total Net Profit", report.totals.netProfit]
+];
 
-  const summary = [
-    ["ADITYA MULTI SERVICES - BUSINESS REPORT"],
-    ["From", report.startDate],
-    ["To", report.endDate],
-    [],
-    ["Profit Summary", "Amount"],
-    ["Cash Profit", report.totals.cashProfit],
-    ["Online Profit", report.totals.onlineProfit],
-    ["Total Profit", report.totals.profit],
-    ["Cash Net Profit", report.totals.cashNetProfit],
-    ["Online Net Profit", report.totals.onlineNetProfit],
-    ["Total Expenses", report.totals.expenses],
-    ["Total Net Profit", report.totals.netProfit]
-  ];
+  
+const transactions = [
+  ["Date", "Time", "Type", "Service Name", "Quantity", "Rate",
+   "Amount", "Cash Received", "Online Received", "Charge",
+   "Charge Payment", "Platform", "Notes"]
+];
 
-  const transactions = [
-    ["Date", "Time", "Type", "Amount", "Charge", "Charge Payment", "Platform", "Notes"]
-  ];
 
   const expenses = [
     ["Date", "Time", "Category", "Payment Method", "Amount", "Note"]
@@ -818,12 +836,22 @@ report.days.forEach(day => {
 
   sessions.forEach(session => {
      (session.transactions || []).forEach(t => {
-       transactions.push([
-       day.date, t.time || "", t.type || "", t.amount || 0,
-       t.charge || 0, t.chargePaymentMethod || "CASH",
-       t.platform || "", t.note || ""
-      ]);
-    });
+       
+transactions.push([
+  day.date,
+  t.time || "",
+  t.type || "",
+  t.serviceName || "",
+  t.quantity ?? "",
+  t.rate ?? "",
+  t.amount || 0,
+  t.cashAmount ?? "",
+  t.onlineAmount ?? "",
+  t.charge || 0,
+  t.chargePaymentMethod || "CASH",
+  t.platform || "",
+  t.note || ""
+]);
 
     (session.expenses || []).forEach(e => {
       expenses.push([
@@ -888,7 +916,7 @@ function exportPDF() {
   }
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF("p", "mm", "a4");
+  const doc = new jsPDF("l", "mm", "a4");
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 14;
   const pdfMoney = value =>
@@ -903,7 +931,7 @@ function exportPDF() {
       doc.text(
         `Aditya Multi Services | Page ${page} of ${pageCount}`,
         pageWidth / 2,
-        290,
+        200,
         { align: "center" }
       );
     }
@@ -926,15 +954,23 @@ function exportPDF() {
     34
   );
 
-  const summaryRows = [
-    ["Cash Profit", report.totals.cashProfit],
-    ["Online Profit", report.totals.onlineProfit],
-    ["Total Profit", report.totals.profit],
-    ["Cash Net Profit", report.totals.cashNetProfit],
-    ["Online Net Profit", report.totals.onlineNetProfit],
-    ["Total Expenses", report.totals.expenses],
-    ["Total Net Profit", report.totals.netProfit]
-  ];
+const summaryRows = [
+  ["Business Total", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).business) || 0), 0)],
+  ["Customer Charges", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).charges) || 0), 0)],
+  ["Service Income", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).serviceIncome) || 0), 0)],
+  ["Service Expenses", report.days.reduce((sum, day) =>
+    sum + (Number(calculateDailyTotals(day).serviceExpenses) || 0), 0)],
+  ["Cash Profit", report.totals.cashProfit],
+  ["Online Profit", report.totals.onlineProfit],
+  ["Total Profit", report.totals.profit],
+  ["Cash Net Profit", report.totals.cashNetProfit],
+  ["Online Net Profit", report.totals.onlineNetProfit],
+  ["Total Expenses", report.totals.expenses],
+  ["Total Net Profit", report.totals.netProfit]
+];
 
   doc.autoTable({
     startY: 40,
@@ -958,14 +994,19 @@ report.days.forEach(day => {
   sessions.forEach(session => {
     (session.transactions || []).forEach(item => {
       transactionRows.push([
-        day.date,
-        item.time || "",
-        item.type || "",
-        pdfMoney(item.amount || 0),
-        pdfMoney(item.charge || 0),
-        item.chargePaymentMethod || "CASH",
-        item.platform || "",
-        item.note || ""
+      day.date,
+      item.time || "",
+      item.type || "",
+      item.serviceName || "",
+      item.quantity ?? "",
+      item.rate == null ? "" : pdfMoney(item.rate),
+      pdfMoney(item.amount || 0),
+      item.cashAmount == null ? "" : pdfMoney(item.cashAmount),
+      item.onlineAmount == null ? "" : pdfMoney(item.onlineAmount),
+      pdfMoney(item.charge || 0),
+      item.chargePaymentMethod || "CASH",
+      item.platform || "",
+      item.note || ""
       ]);
     });
 
@@ -1021,7 +1062,7 @@ report.days.forEach(day => {
 });
   
   const addTable = (title, head, body) => {
-    if (y > 265) {
+    if (y > 180) {
       doc.addPage();
       y = 18;
     }
@@ -1058,8 +1099,10 @@ report.days.forEach(day => {
 
   addTable(
     "Transaction Details",
-    ["Date", "Time", "Type", "Amount", "Charge", "Charge Paid By", "Platform", "Notes"],
-    transactionRows
+    [ "Date", "Time", "Type", "Service Name", "Quantity", "Rate",
+      "Amount", "Cash Received", "Online Received", "Charge",
+      "Charge Paid By", "Platform", "Notes"],
+     transactionRows
   );
   
   addTable(
@@ -1081,7 +1124,7 @@ report.days.forEach(day => {
     walletRows
   );
 
-  if (y > 245) {
+  if (y > 175) {
     doc.addPage();
     y = 35;
   } else {
