@@ -1356,6 +1356,28 @@ function chargeFor(amount) {
   return Math.ceil(amount / 1000) * 10;
 }
 
+function softwareCommissionFor(platform, amount) {
+  if (platform === "Roinet") {
+    if (amount < 200) return 0;
+    if (amount < 1000) return 1.50;
+    if (amount < 2000) return 2.50;
+    if (amount < 3000) return 5;
+    if (amount < 4000) return 9;
+    if (amount < 5000) return 7;
+    return amount <= 10000 ? 10 : 0;
+  }
+
+  if (platform === "Biznext") {
+    if (amount <= 100) return 0.20;
+    if (amount < 1500) return amount * 0.002;
+    if (amount < 3000) return amount * 0.0023;
+    if (amount < 7000) return 9;
+    return amount <= 10000 ? 10.50 : 0;
+  }
+
+  return 0;
+}
+
 function updateTransactionFields() {
   const type = document.getElementById("transactionType").value;
 
@@ -2080,11 +2102,17 @@ function calculateTotals(day) {
       totals.business += amount;
       totals.aeps += amount;
 
-      if (t.platform === "Biznext") totals.biznext += amount;
-      if (t.platform === "Roinet") totals.roinet += amount;
-      if (t.platform === "Tez") totals.tez += amount;
-      if (t.platform === "Fino") totals.fino += amount;
-      if (t.platform === "SBI") totals.sbi += amount;
+      const softwareCommission = Number(t.softwareCommission) || 0;
+
+if (t.platform === "Biznext") {
+  totals.biznext += amount + softwareCommission;
+}
+if (t.platform === "Roinet") {
+  totals.roinet += amount + softwareCommission;
+}
+if (t.platform === "Tez") totals.tez += amount;
+if (t.platform === "Fino") totals.fino += amount;
+if (t.platform === "SBI") totals.sbi += amount;
 
       totals.cash -= amount;
     }
@@ -2352,15 +2380,18 @@ if (!Number.isFinite(charge) || charge < 0) {
   const note = document.getElementById("transactionNote").value.trim();
 
    const transaction = {
-    id: Date.now(),
-    time: new Date().toLocaleTimeString("en-IN"),
-    type,
-    amount,
-    charge,
-    chargePaymentMethod,
-    platform,
-    note
-  };
+  id: Date.now(),
+  time: new Date().toLocaleTimeString("en-IN"),
+  type,
+  amount,
+  charge,
+  chargePaymentMethod,
+  platform,
+  softwareCommission: type === "AEPS"
+    ? softwareCommissionFor(platform, amount)
+    : 0,
+  note
+};
 
   const totals = calculateTotals(day);
 
