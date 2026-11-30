@@ -288,11 +288,12 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 
   <div class="card">
     <label>Transaction Type</label>
-    <select id="transactionType" onchange="updateTransactionFields()">
-      <option value="AEPS">AEPS</option>
-      <option value="C+">PhonePe Paid</option>
-      <option value="C-">PhonePe Received</option>
-    </select>
+  <select id="transactionType" onchange="updateTransactionFields()">
+    <option value="AEPS">AEPS</option>
+    <option value="CASH_DEPOSIT">Cash Deposit</option>
+    <option value="C+">PhonePe Paid</option>
+    <option value="C-">PhonePe Received</option>
+  </select>
 
     <div id="platformSection">
       <label>Software</label>
