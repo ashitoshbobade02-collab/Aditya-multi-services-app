@@ -1382,7 +1382,7 @@ function updateTransactionFields() {
   const type = document.getElementById("transactionType").value;
 
   document.getElementById("platformSection").style.display =
-    type === "AEPS" ? "block" : "none";
+  ["AEPS", "CASH_DEPOSIT"].includes(type) ? "block" : "none";
 
   calculateChargePreview();
 }
@@ -2102,6 +2102,20 @@ function calculateTotals(day) {
       totals.business += amount;
       totals.aeps += amount;
 
+      if (t.type === "CASH_DEPOSIT") {
+  const softwareCommission = Number(t.softwareCommission) || 0;
+
+  if (t.platform === "Biznext") {
+    totals.biznext += softwareCommission - amount;
+  }
+
+  if (t.platform === "Roinet") {
+    totals.roinet += softwareCommission - amount;
+  }
+
+  totals.online += amount;
+}
+
       const softwareCommission = Number(t.softwareCommission) || 0;
 
 if (t.platform === "Biznext") {
@@ -2373,9 +2387,9 @@ if (!Number.isFinite(charge) || charge < 0) {
   const chargePaymentMethod =
     document.getElementById("chargePaymentMethod").value;
 
-  const platform = type === "AEPS"
-    ? document.getElementById("platform").value
-    : "";
+  const platform = ["AEPS", "CASH_DEPOSIT"].includes(type)
+  ? document.getElementById("platform").value
+  : "";
 
   const note = document.getElementById("transactionNote").value.trim();
 
@@ -2387,13 +2401,29 @@ if (!Number.isFinite(charge) || charge < 0) {
   charge,
   chargePaymentMethod,
   platform,
-  softwareCommission: type === "AEPS"
-    ? softwareCommissionFor(platform, amount)
-    : 0,
+  softwareCommission: ["AEPS", "CASH_DEPOSIT"].includes(type)
+  ? softwareCommissionFor(platform, amount)
+  : 0,
   note
 };
 
   const totals = calculateTotals(day);
+
+    if (type === "CASH_DEPOSIT" &&
+      ["Biznext", "Roinet"].includes(platform)) {
+
+    const availableWalletBalance =
+      platform === "Biznext" ? totals.biznext : totals.roinet;
+
+    if (amount > availableWalletBalance) {
+      showCustomPopup(
+        "Insufficient Wallet Balance",
+        `Your ${platform} wallet does not have enough balance.`,
+        "error"
+      );
+      return;
+    }
+  }
 
   if (type === "C+" && amount - (chargePaymentMethod === "ONLINE" ? charge : 0) > totals.online ) {
     showCustomPopup(
