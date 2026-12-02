@@ -115,6 +115,7 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
   <a href="#" onclick="openAppScreen('transaction'); return false;">New Transaction</a>
   <a href="#" onclick="openAppScreen('services'); return false;">Services</a>
   <a href="#" onclick="openAppScreen('wallet'); return false;">Wallet Management</a>
+  <a href="#" onclick="openAppScreen('self-deposit'); return false;">Self Deposit</a>
   <a href="#" onclick="openAppScreen('daily-closing'); return false;">Daily Closing</a>
   <a href="#" onclick="openAppScreen('history'); return false;">History &amp; Calendar</a>
   <a href="#" onclick="openAppScreen('deleted-history'); return false;">Deleted Entries History</a>
@@ -457,9 +458,46 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
     </div>
   </div>
   
-  </section>
-  
-  <section class="app-screen" id="screen-daily-closing">
+ </section>
+
+<section class="app-screen" id="screen-self-deposit">
+  <h3 class="section-title">Self Deposit</h3>
+
+  <div class="card">
+    <label>Select Software Wallet</label>
+    <select id="selfDepositPlatform">
+      <option value="Biznext">Biznext</option>
+      <option value="Roinet">Roinet</option>
+      <option value="Tez">Tez</option>
+      <option value="Fino">Fino</option>
+      <option value="SBI">SBI</option>
+    </select>
+
+    <label>Deposit Amount (₹)</label>
+    <input
+      type="number"
+      id="selfDepositAmount"
+      min="1"
+      step="1"
+      placeholder="Enter amount"
+    >
+
+    <label>Note (Optional)</label>
+    <input
+      type="text"
+      id="selfDepositNote"
+      placeholder="Enter bank or transaction details"
+    >
+
+    <button onclick="addSelfDeposit()">SAVE SELF DEPOSIT</button>
+
+    <div id="selfDepositList">
+      <p>No self deposits recorded yet.</p>
+    </div>
+  </div>
+</section>
+
+<section class="app-screen" id="screen-daily-closing">
   <!-- DAILY CLOSING -->
   <h3 class="section-title" id="dailyClosingSection">Daily Closing</h3>
 
