@@ -2098,15 +2098,17 @@ function calculateTotals(day) {
     const amount = Number(t.amount) || 0;
     const charge = Number(t.charge) || 0;
 
-  if (t.type === "CASH_DEPOSIT") {
+ if (t.type === "CASH_DEPOSIT") {
   const softwareCommission = Number(t.softwareCommission) || 0;
 
   if (t.platform === "Biznext") {
-    totals.biznext -= amount - softwareCommission;
+    totals.biznext -= amount;
+    totals.biznext += softwareCommission;
   }
 
   if (t.platform === "Roinet") {
-    totals.roinet -= amount - softwareCommission;
+    totals.roinet -= amount;
+    totals.roinet += softwareCommission;
   }
 
   if (t.platform === "Tez") totals.tez -= amount;
