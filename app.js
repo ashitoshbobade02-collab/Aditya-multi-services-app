@@ -2098,35 +2098,37 @@ function calculateTotals(day) {
     const amount = Number(t.amount) || 0;
     const charge = Number(t.charge) || 0;
 
+        if (t.type === "CASH_DEPOSIT") {
+      const softwareCommission = Number(t.softwareCommission) || 0;
+
+      if (t.platform === "Biznext") {
+        totals.biznext += softwareCommission - amount;
+      }
+
+      if (t.platform === "Roinet") {
+        totals.roinet += softwareCommission - amount;
+      }
+
+      totals.online += amount;
+    }
+
     if (t.type === "AEPS") {
       totals.business += amount;
       totals.aeps += amount;
 
-      if (t.type === "CASH_DEPOSIT") {
-  const softwareCommission = Number(t.softwareCommission) || 0;
-
-  if (t.platform === "Biznext") {
-    totals.biznext += softwareCommission - amount;
-  }
-
-  if (t.platform === "Roinet") {
-    totals.roinet += softwareCommission - amount;
-  }
-
-  totals.online += amount;
-}
-
       const softwareCommission = Number(t.softwareCommission) || 0;
 
-if (t.platform === "Biznext") {
-  totals.biznext += amount + softwareCommission;
-}
-if (t.platform === "Roinet") {
-  totals.roinet += amount + softwareCommission;
-}
-if (t.platform === "Tez") totals.tez += amount;
-if (t.platform === "Fino") totals.fino += amount;
-if (t.platform === "SBI") totals.sbi += amount;
+      if (t.platform === "Biznext") {
+        totals.biznext += amount + softwareCommission;
+      }
+
+      if (t.platform === "Roinet") {
+        totals.roinet += amount + softwareCommission;
+      }
+
+      if (t.platform === "Tez") totals.tez += amount;
+      if (t.platform === "Fino") totals.fino += amount;
+      if (t.platform === "SBI") totals.sbi += amount;
 
       totals.cash -= amount;
     }
