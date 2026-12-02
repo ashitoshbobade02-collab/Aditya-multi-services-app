@@ -2149,6 +2149,26 @@ function calculateTotals(day) {
   totals.online += amount;
 }
 
+if (t.type === "SELF_DEPOSIT") {
+  const softwareCommission = Number(t.softwareCommission) || 0;
+
+  if (t.platform === "Biznext") {
+    totals.biznext -= amount;
+    totals.biznext += softwareCommission;
+  }
+
+  if (t.platform === "Roinet") {
+    totals.roinet -= amount;
+    totals.roinet += softwareCommission;
+  }
+
+  if (t.platform === "Tez") totals.tez -= amount;
+  if (t.platform === "Fino") totals.fino -= amount;
+  if (t.platform === "SBI") totals.sbi -= amount;
+
+  totals.online += amount;
+}
+    
     if (t.type === "C+") {
       totals.cash += amount;
       totals.online -= amount;
@@ -2564,6 +2584,90 @@ function addOnlineWithdrawal() {
       <strong>Software:</strong> ${platform}
       <br>
       <strong>Amount:</strong> ${money(amount)}
+    </div>`
+  );
+}
+
+function addSelfDeposit() {
+  const day = currentDay();
+
+  if (!day || day.closed) {
+    showCustomPopup(
+      "Business Day Not Started",
+      "Please start a business day first.",
+      "error"
+    );
+    return;
+  }
+
+  const platform =
+    document.getElementById("selfDepositPlatform").value;
+
+  const amount =
+    Number(document.getElementById("selfDepositAmount").value);
+
+  const note =
+    document.getElementById("selfDepositNote").value.trim();
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showCustomPopup(
+      "Invalid Deposit Amount",
+      "Please enter a valid deposit amount.",
+      "error"
+    );
+    return;
+  }
+
+  const totals = calculateTotals(day);
+
+  const walletBalances = {
+    Biznext: totals.biznext,
+    Roinet: totals.roinet,
+    Tez: totals.tez,
+    Fino: totals.fino,
+    SBI: totals.sbi
+  };
+
+  if (amount > (Number(walletBalances[platform]) || 0)) {
+    showCustomPopup(
+      "Insufficient Wallet Balance",
+      `Your ${platform} wallet does not have enough balance.`,
+      "error"
+    );
+    return;
+  }
+
+  const softwareCommission =
+    softwareCommissionFor(platform, amount);
+
+  day.transactions.push({
+    id: Date.now(),
+    time: new Date().toLocaleTimeString("en-IN"),
+    type: "SELF_DEPOSIT",
+    platform,
+    amount,
+    softwareCommission,
+    note
+  });
+
+  persist();
+  refreshDashboard();
+
+  document.getElementById("selfDepositAmount").value = "";
+  document.getElementById("selfDepositNote").value = "";
+
+  refreshDashboard();
+
+  showCustomPopup(
+    "Self Deposit Successful!",
+    "Money has been transferred from your software wallet to Online Balance.",
+    "success",
+    `<div style="padding:12px;background:#f1f6fc;border-radius:10px;">
+      <strong>Software:</strong> ${platform}
+      <br>
+      <strong>Bank Deposit:</strong> ${money(amount)}
+      <br>
+      <strong>Commission:</strong> ${money(softwareCommission)}
     </div>`
   );
 }
@@ -3092,7 +3196,14 @@ document.getElementById("totalBusiness").textContent =
     const amount = Number(transaction.amount) || 0;
 
     if (transaction.type === "AEPS") return sum + amount;
-    if (transaction.type === "ONLINE_WITHDRAWAL") return sum - amount;
+
+if ([
+  "ONLINE_WITHDRAWAL",
+  "CASH_DEPOSIT",
+  "SELF_DEPOSIT"
+].includes(transaction.type)) {
+  const commission = Number(transaction.softwareCommission) || 0;   return sum - amount + commission;
+}
 
     return sum;
   }, 0);
@@ -3151,17 +3262,38 @@ document.getElementById("combinedCollection").textContent =
     `).join("");
   }
 
+  const selfDepositList = document.getElementById("selfDepositList");
+
+  const selfDeposits = allTodayTransactions.filter(
+    t => t.type === "SELF_DEPOSIT"
+  );
+
+  if (selfDeposits.length === 0) {
+    selfDepositList.innerHTML =
+      "<p>No self deposits recorded yet.</p>";
+  } else {
+    selfDepositList.innerHTML = selfDeposits.map(t => `
+      <div style="padding:12px 0;border-bottom:1px solid #e2eaf2">
+        <strong>${t.platform} Self Deposit</strong>
+        <p>${t.time}</p>
+        <p>Bank Deposit: ${money(t.amount)}</p>
+        <p>Commission: ${money(t.softwareCommission || 0)}</p>
+        <p>Note: ${t.note || "No note"}</p>
+      </div>
+    `).join("");
+  }
+
     // Today's normal business transactions
   const list = document.getElementById("transactionList");
   const normalTransactions = todayTransactions.filter(
-  t => t.type !== "ONLINE_WITHDRAWAL"
+  t => !["ONLINE_WITHDRAWAL", "SELF_DEPOSIT"].includes(t.type)
 );
 
   if (list) {
     list.innerHTML = normalTransactions.length
       ? normalTransactions.map(t => `
           <div style="padding:12px 0;border-bottom:1px solid #e2eaf2">
-            <strong>${t.type === "C+" ? "PhonePe Paid" : t.type === "C-" ? "PhonePe Received" : t.type} ${t.platform ? "· " + t.platform : ""}</strong>
+            <strong>${   t.type === "C+" ? "PhonePe Paid" :   t.type === "C-" ? "PhonePe Received" :   t.type === "CASH_DEPOSIT" ? "Cash Deposit" :   t.type } ${t.platform ? "· " + t.platform : ""}</strong>
             <p>${t.time}</p>
             <p>Amount: ${money(t.amount)}</p>
             <p>Customer charge: ${money(t.charge)}</p>
@@ -4594,6 +4726,7 @@ function addMenuIcons() {
     "New Transaction": "plus-circle",
     "Services": "printer",
     "Wallet Management": "landmark",
+    "Self Deposit": "landmark",
     "Daily Closing": "clipboard-check",
     "History & Calendar": "calendar-days",
     "Deleted Entries History": "trash-2",
