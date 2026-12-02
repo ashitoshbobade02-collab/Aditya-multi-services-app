@@ -1697,7 +1697,7 @@ function calculateChargePreview() {
   const amount =
     Number(document.getElementById("transactionAmount").value) || 0;
 
-  const automaticCharge = ["AEPS", "C+", "C-"].includes(type)
+  const automaticCharge = ["AEPS", "CASH_DEPOSIT", "C+", "C-"].includes(type)
     ? chargeFor(amount)
     : 0;
 
@@ -2098,19 +2098,23 @@ function calculateTotals(day) {
     const amount = Number(t.amount) || 0;
     const charge = Number(t.charge) || 0;
 
-        if (t.type === "CASH_DEPOSIT") {
-      const softwareCommission = Number(t.softwareCommission) || 0;
+  if (t.type === "CASH_DEPOSIT") {
+  const softwareCommission = Number(t.softwareCommission) || 0;
 
-      if (t.platform === "Biznext") {
-        totals.biznext += softwareCommission - amount;
-      }
+  if (t.platform === "Biznext") {
+    totals.biznext -= amount - softwareCommission;
+  }
 
-      if (t.platform === "Roinet") {
-        totals.roinet += softwareCommission - amount;
-      }
+  if (t.platform === "Roinet") {
+    totals.roinet -= amount - softwareCommission;
+  }
 
-      totals.online += amount;
-    }
+  if (t.platform === "Tez") totals.tez -= amount;
+  if (t.platform === "Fino") totals.fino -= amount;
+  if (t.platform === "SBI") totals.sbi -= amount;
+
+  totals.cash += amount;
+}
 
     if (t.type === "AEPS") {
       totals.business += amount;
@@ -2367,13 +2371,13 @@ function addBusinessTransaction() {
     return;
   }
 
-  const automaticCharge = ["AEPS", "C+", "C-"].includes(type)
+  const automaticCharge = ["AEPS", "CASH_DEPOSIT", "C+", "C-"].includes(type)
   ? chargeFor(amount)
   : 0;
 
 const chargeInput = document.getElementById("customerCharge").value.trim();
 
-const charge = ["AEPS", "C+", "C-"].includes(type)
+const charge = ["AEPS", "CASH_DEPOSIT", "C+", "C-"].includes(type)
   ? (chargeInput === "" ? automaticCharge : Number(chargeInput))
   : 0;
 
@@ -2411,21 +2415,24 @@ if (!Number.isFinite(charge) || charge < 0) {
 
   const totals = calculateTotals(day);
 
-    if (type === "CASH_DEPOSIT" &&
-      ["Biznext", "Roinet"].includes(platform)) {
+    if (type === "CASH_DEPOSIT") {
+  const walletBalances = {
+    Biznext: totals.biznext,
+    Roinet: totals.roinet,
+    Tez: totals.tez,
+    Fino: totals.fino,
+    SBI: totals.sbi
+  };
 
-    const availableWalletBalance =
-      platform === "Biznext" ? totals.biznext : totals.roinet;
-
-    if (amount > availableWalletBalance) {
-      showCustomPopup(
-        "Insufficient Wallet Balance",
-        `Your ${platform} wallet does not have enough balance.`,
-        "error"
-      );
-      return;
-    }
+  if (amount > (Number(walletBalances[platform]) || 0)) {
+    showCustomPopup(
+      "Insufficient Wallet Balance",
+      `Your ${platform} wallet does not have enough balance.`,
+      "error"
+    );
+    return;
   }
+}
 
   if (type === "C+" && amount - (chargePaymentMethod === "ONLINE" ? charge : 0) > totals.online ) {
     showCustomPopup(
