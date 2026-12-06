@@ -2179,8 +2179,18 @@ totals.cash -= cashGiven;
     }
 
    if (t.type === "ONLINE_WITHDRAWAL") {
-  if (t.platform === "Biznext") totals.biznext -= amount;
-  if (t.platform === "Roinet") totals.roinet -= amount;
+  const softwareCommission = Number(t.softwareCommission) || 0;
+
+  if (t.platform === "Biznext") {
+    totals.biznext -= amount;
+    totals.biznext += softwareCommission;
+  }
+
+  if (t.platform === "Roinet") {
+    totals.roinet -= amount;
+    totals.roinet += softwareCommission;
+  }
+
   if (t.platform === "Tez") totals.tez -= amount;
   if (t.platform === "Fino") totals.fino -= amount;
   if (t.platform === "SBI") totals.sbi -= amount;
@@ -2629,15 +2639,20 @@ function addOnlineWithdrawal() {
   return;
 }
 
-  day.transactions.push({
-    id: Date.now(),
-    time: new Date().toLocaleTimeString("en-IN"),
-    type: "ONLINE_WITHDRAWAL",
-    platform,
-    amount,
-    note
-  });
+ const softwareCommission =
+  ["Biznext", "Roinet"].includes(platform)
+    ? softwareCommissionFor(platform, amount)
+    : 0;
 
+day.transactions.push({
+  id: Date.now(),
+  time: new Date().toLocaleTimeString("en-IN"),
+  type: "ONLINE_WITHDRAWAL",
+  platform,
+  amount,
+  softwareCommission,
+  note
+});
   persist();
 
   document.getElementById("withdrawalAmount").value = "";
