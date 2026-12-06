@@ -5336,6 +5336,7 @@ Object.assign(window, {
   calculateChargePreview,
   toggleCustomerChargeEdit,
   addBusinessTransaction,
+  addSelfDeposit,
   addOnlineWithdrawal,
   updateServiceFields,
   calculateServiceTotal,
