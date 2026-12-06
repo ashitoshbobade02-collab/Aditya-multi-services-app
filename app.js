@@ -1721,10 +1721,21 @@ function calculateChargePreview() {
     chargeInput.value = automaticCharge;
   }
 
-  const displayedCharge = Number(chargeInput.value) || 0;
+  const charge = Number(chargeInput.value) || 0;
+  const method = document.getElementById("chargePaymentMethod").value;
 
-  document.getElementById("chargePreview").textContent =
-    "Customer charge: " + money(displayedCharge);
+  let preview = "Customer charge: " + money(charge);
+
+  if (type === "C+" && method === "ONLINE") {
+    preview += " | Customer receives online: " + money(Math.max(0, amount - charge));
+  }
+
+  if (type === "AEPS" && method === "BANK") {
+    preview += " | Customer bank debit: " + money(amount + charge);
+    preview += " | Cash given: " + money(amount);
+  }
+
+  document.getElementById("chargePreview").textContent = preview;
 }
 
 function toggleCustomerChargeEdit() {
