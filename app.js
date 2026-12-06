@@ -2516,7 +2516,23 @@ if (!Number.isFinite(charge) || charge < 0) {
     return;
   }
 
-  if (type === "AEPS" &&   amount - (chargePaymentMethod === "CASH" ? charge : 0) > totals.cash ) {
+if (
+  type === "AEPS" &&
+  chargePaymentMethod === "INCLUDED" &&
+  charge > amount
+) {
+  showCustomPopup(
+    "Invalid Customer Charge",
+    "Charge cannot be greater than the withdrawal amount.",
+    "error"
+  );
+  return;
+}
+  
+  if (
+  type === "AEPS" &&
+  amount - (["CASH", "INCLUDED"].includes(chargePaymentMethod) ? charge : 0) > totals.cash
+) {
     showCustomPopup(
       "Insufficient Balance",
       "You don't have enough cash for this AEPS transaction.",
@@ -2547,10 +2563,15 @@ if (!Number.isFinite(charge) || charge < 0) {
     <br>
     <strong>Customer Charge:</strong> ${money(charge)}
     ${
-      type === "AEPS" && chargePaymentMethod === "BANK"
-        ? `<br><strong>Customer Bank Debit:</strong> ${money(amount + charge)}
-           <br><strong>Cash Given:</strong> ${money(amount)}
-           <br><strong>Software Commission:</strong> ${money(transaction.softwareCommission)}`
+      
+      type === "AEPS" && ["BANK", "INCLUDED"].includes(chargePaymentMethod)
+  ? `<br><strong>Customer Bank Debit:</strong> ${money(
+       chargePaymentMethod === "BANK" ? amount + charge : amount
+     )}
+     <br><strong>Cash Given:</strong> ${money(
+       chargePaymentMethod === "INCLUDED" ? amount - charge : amount
+     )}
+     <br><strong>Software Commission:</strong> ${money(transaction.softwareCommission)}`
         : type === "C+" && chargePaymentMethod === "ONLINE"
           ? `<br><strong>Customer Receives Online:</strong> ${money(Math.max(0, amount - charge))}`
           : ""
@@ -3037,26 +3058,37 @@ function showDashboardHistory(title, items, type) {
 
       let details = "";
 
-        if (type === "transactions") {
-        details = `
-          <p>Amount: ${money(t.amount)}</p>
-          <p>Customer Charge: ${money(t.charge || 0)}</p>
-          ${
-            t.type === "AEPS" && t.chargePaymentMethod === "BANK"
-              ? `<p>Customer Bank Debit: ${money((Number(t.amount) || 0) + (Number(t.charge) || 0))}</p>
-                 <p>Cash Given: ${money(t.amount)}</p>
-                 <p>Software Commission: ${money(t.softwareCommission || 0)}</p>
-                 <p>Charge Payment: Customer Bank</p>`
-              : t.type === "C+"
-                ? `<p>Customer Receives Online: ${money(Math.max(0, (Number(t.amount) || 0) - (t.chargePaymentMethod === "ONLINE" ? Number(t.charge || 0) : 0)))}</p>
-                   <p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`
-                : t.type === "SERVICE"
-                  ? `<p>Payment: ${t.paymentMethod || ""}</p>`
-                  : `<p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`
-          }
-          ${t.note ? `<p>Notes: ${escapeHTML(t.note)}</p>` : ""}
-        `;
-      }
+    if (type === "transactions") {
+  details = `
+    <p>Amount: ${money(t.amount)}</p>
+    <p>Customer Charge: ${money(t.charge || 0)}</p>
+    ${
+      t.type === "AEPS" && ["BANK", "INCLUDED"].includes(t.chargePaymentMethod)
+        ? `<p>Customer Bank Debit: ${money(
+             (Number(t.amount) || 0) +
+             (t.chargePaymentMethod === "BANK" ? Number(t.charge || 0) : 0)
+           )}</p>
+           <p>Cash Given: ${money(
+             t.chargePaymentMethod === "INCLUDED"
+               ? Math.max(0, Number(t.amount) - Number(t.charge || 0))
+               : Number(t.amount)
+           )}</p>
+           <p>Software Commission: ${money(t.softwareCommission || 0)}</p>
+           <p>Charge Payment: ${
+             t.chargePaymentMethod === "BANK"
+               ? "Customer Bank"
+               : "Included in Withdrawal"
+           }</p>`
+        : t.type === "C+"
+          ? `<p>Customer Receives Online: ${money(Math.max(0, (Number(t.amount) || 0) - (t.chargePaymentMethod === "ONLINE" ? Number(t.charge || 0) : 0)))}</p>
+             <p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`
+          : t.type === "SERVICE"
+            ? `<p>Payment: ${t.paymentMethod || ""}</p>`
+            : `<p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`
+    }
+    ${t.note ? `<p>Notes: ${escapeHTML(t.note)}</p>` : ""}
+  `;
+}
               
       else if (type === "services") {
         details = `
