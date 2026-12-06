@@ -2651,7 +2651,6 @@ function addSelfDeposit() {
   });
 
   persist();
-  refreshDashboard();
 
   document.getElementById("selfDepositAmount").value = "";
   document.getElementById("selfDepositNote").value = "";
