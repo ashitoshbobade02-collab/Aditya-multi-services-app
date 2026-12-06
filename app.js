@@ -1382,7 +1382,21 @@ function updateTransactionFields() {
   const type = document.getElementById("transactionType").value;
 
   document.getElementById("platformSection").style.display =
-  ["AEPS", "CASH_DEPOSIT"].includes(type) ? "block" : "none";
+    ["AEPS", "CASH_DEPOSIT"].includes(type) ? "block" : "none";
+
+  const bankOption = document.querySelector(
+    '#chargePaymentMethod option[value="BANK"]'
+  );
+
+  if (bankOption) {
+    bankOption.hidden = type !== "AEPS";
+  }
+
+  const chargeMethod = document.getElementById("chargePaymentMethod");
+
+  if (type !== "AEPS" && chargeMethod.value === "BANK") {
+    chargeMethod.value = "CASH";
+  }
 
   calculateChargePreview();
 }
@@ -2118,23 +2132,25 @@ function calculateTotals(day) {
   totals.cash += amount;
 }
 
-    if (t.type === "AEPS") {
+      if (t.type === "AEPS") {
       totals.business += amount;
       totals.aeps += amount;
 
       const softwareCommission = Number(t.softwareCommission) || 0;
+      const bankCharge = t.chargePaymentMethod === "BANK" ? charge : 0;
+      const walletCredit = amount + bankCharge;
 
       if (t.platform === "Biznext") {
-        totals.biznext += amount + softwareCommission;
+        totals.biznext += walletCredit + softwareCommission;
       }
 
       if (t.platform === "Roinet") {
-        totals.roinet += amount + softwareCommission;
+        totals.roinet += walletCredit + softwareCommission;
       }
 
-      if (t.platform === "Tez") totals.tez += amount;
-      if (t.platform === "Fino") totals.fino += amount;
-      if (t.platform === "SBI") totals.sbi += amount;
+      if (t.platform === "Tez") totals.tez += walletCredit;
+      if (t.platform === "Fino") totals.fino += walletCredit;
+      if (t.platform === "SBI") totals.sbi += walletCredit;
 
       totals.cash -= amount;
     }
@@ -2196,12 +2212,12 @@ if (t.type === "SELF_DEPOSIT") {
       totals.onlineProfit += onlineReceived;
     }
 
-   const chargeAccount = t.chargePaymentMethod || "CASH";
+      const chargeAccount = t.chargePaymentMethod || "CASH";
 
 if (chargeAccount === "ONLINE") {
   totals.online += charge;
   totals.onlineProfit += charge;
-} else {
+} else if (chargeAccount === "CASH") {
   totals.cash += charge;
   totals.cashProfit += charge;
 }
