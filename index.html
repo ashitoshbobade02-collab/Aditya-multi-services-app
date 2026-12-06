@@ -326,7 +326,7 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 <p id="chargePreview">Customer charge will appear here.</p>
 
 <label>Customer Charge Payment Method</label>
-<select id="chargePaymentMethod">
+<select id="chargePaymentMethod" onchange="calculateChargePreview()">
   <option value="CASH">Cash</option>
   <option value="ONLINE">Online</option>
   <option value="BANK" hidden>Deduct from Customer Bank</option>
