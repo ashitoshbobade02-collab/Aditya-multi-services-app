@@ -2527,15 +2527,24 @@ if (!Number.isFinite(charge) || charge < 0) {
   refreshDashboard();
 
   showCustomPopup(
-    "Transaction Successful!",
-    "Your transaction has been saved successfully.",
-    "success",
-    `<div style="padding:12px;background:#f1f6fc;border-radius:10px;">
-      <strong>Amount:</strong> ${money(amount)}
-      <br>
-      <strong>Customer Charge:</strong> ${money(charge)}
-    </div>`
-  );
+  "Transaction Successful!",
+  "Your transaction has been saved successfully.",
+  "success",
+  `<div style="padding:12px;background:#f1f6fc;border-radius:10px;">
+    <strong>Amount:</strong> ${money(amount)}
+    <br>
+    <strong>Customer Charge:</strong> ${money(charge)}
+    ${
+      type === "AEPS" && chargePaymentMethod === "BANK"
+        ? `<br><strong>Customer Bank Debit:</strong> ${money(amount + charge)}
+           <br><strong>Cash Given:</strong> ${money(amount)}
+           <br><strong>Software Commission:</strong> ${money(transaction.softwareCommission)}`
+        : type === "C+" && chargePaymentMethod === "ONLINE"
+          ? `<br><strong>Customer Receives Online:</strong> ${money(Math.max(0, amount - charge))}`
+          : ""
+    }
+  </div>`
+);
 }
 
 function addOnlineWithdrawal() {
@@ -3016,17 +3025,27 @@ function showDashboardHistory(title, items, type) {
 
       let details = "";
 
-      if (type === "transactions") {
-       details = `
-      <p>Amount: ${money(t.amount)}</p>
-      <p>Customer Charge: ${money(t.charge || 0)}</p>
-       ${t.type === "SERVICE"
-       ? `<p>Payment: ${t.paymentMethod || ""}</p>`
-       : `<p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`}
-     ${t.note ? `<p>Notes: ${escapeHTML(t.note)}</p>` : ""}
-   `;
- }
-      
+        if (type === "transactions") {
+        details = `
+          <p>Amount: ${money(t.amount)}</p>
+          <p>Customer Charge: ${money(t.charge || 0)}</p>
+          ${
+            t.type === "AEPS" && t.chargePaymentMethod === "BANK"
+              ? `<p>Customer Bank Debit: ${money((Number(t.amount) || 0) + (Number(t.charge) || 0))}</p>
+                 <p>Cash Given: ${money(t.amount)}</p>
+                 <p>Software Commission: ${money(t.softwareCommission || 0)}</p>
+                 <p>Charge Payment: Customer Bank</p>`
+              : t.type === "C+"
+                ? `<p>Customer Receives Online: ${money(Math.max(0, (Number(t.amount) || 0) - (t.chargePaymentMethod === "ONLINE" ? Number(t.charge || 0) : 0)))}</p>
+                   <p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`
+                : t.type === "SERVICE"
+                  ? `<p>Payment: ${t.paymentMethod || ""}</p>`
+                  : `<p>Charge Payment: ${t.chargePaymentMethod || "N/A"}</p>`
+          }
+          ${t.note ? `<p>Notes: ${escapeHTML(t.note)}</p>` : ""}
+        `;
+      }
+              
       else if (type === "services") {
         details = `
           <p>Amount: ${money(t.amount)}</p>
