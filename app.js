@@ -1385,18 +1385,20 @@ function updateTransactionFields() {
     ["AEPS", "CASH_DEPOSIT"].includes(type) ? "block" : "none";
 
   const bankOption = document.querySelector(
-    '#chargePaymentMethod option[value="BANK"]'
-  );
+  '#chargePaymentMethod option[value="BANK"]'
+);
+const includedOption = document.querySelector(
+  '#chargePaymentMethod option[value="INCLUDED"]'
+);
 
-  if (bankOption) {
-    bankOption.hidden = type !== "AEPS";
-  }
+if (bankOption) bankOption.hidden = type !== "AEPS";
+if (includedOption) includedOption.hidden = type !== "AEPS";
 
-  const chargeMethod = document.getElementById("chargePaymentMethod");
+const chargeMethod = document.getElementById("chargePaymentMethod");
 
-  if (type !== "AEPS" && chargeMethod.value === "BANK") {
-    chargeMethod.value = "CASH";
-  }
+if (type !== "AEPS" && ["BANK", "INCLUDED"].includes(chargeMethod.value)) {
+  chargeMethod.value = "CASH";
+}
 
   calculateChargePreview();
 }
@@ -1731,9 +1733,14 @@ function calculateChargePreview() {
   }
 
   if (type === "AEPS" && method === "BANK") {
-    preview += " | Customer bank debit: " + money(amount + charge);
-    preview += " | Cash given: " + money(amount);
-  }
+  preview += " | Customer bank debit: " + money(amount + charge);
+  preview += " | Cash given: " + money(amount);
+}
+
+if (type === "AEPS" && method === "INCLUDED") {
+  preview += " | Customer bank debit: " + money(amount);
+  preview += " | Cash given: " + money(Math.max(0, amount - charge));
+}
 
   document.getElementById("chargePreview").textContent = preview;
 }
@@ -2163,7 +2170,12 @@ function calculateTotals(day) {
       if (t.platform === "Fino") totals.fino += walletCredit;
       if (t.platform === "SBI") totals.sbi += walletCredit;
 
-      totals.cash -= amount;
+      const cashGiven =
+  t.chargePaymentMethod === "INCLUDED"
+    ? Math.max(0, amount - charge)
+    : amount;
+
+totals.cash -= cashGiven;
     }
 
    if (t.type === "ONLINE_WITHDRAWAL") {
