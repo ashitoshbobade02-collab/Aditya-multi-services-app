@@ -36,11 +36,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item index.html, app.js, firebase.js, style.css -Destination dist
 
-      - name: Generate Windows icon
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path src-tauri/icons | Out-Null
-          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-cli/templates/app/src-tauri/icons/icon.ico" -OutFile "src-tauri/icons/icon.ico"
+      - name: Generate branded app icons
+        run: npx --yes @tauri-apps/cli@latest icon src-tauri/icons/aditya-app-icon.png
 
       - name: Build Tauri
         run: npx --yes @tauri-apps/cli@latest build
