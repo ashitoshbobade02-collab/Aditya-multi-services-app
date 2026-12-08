@@ -3064,12 +3064,15 @@ function showDashboardHistory(title, items, type) {
   } else {
     summary.textContent = items.length + " records found today.";
 
-    content.innerHTML = items.slice().reverse().map(t => {
-      let heading = t.type === "ONLINE_WITHDRAWAL"
-        ? (t.platform + " Withdrawal")
-        : t.type === "SERVICE"
-          ? escapeHTML(t.serviceName || "")
-          : t.type + (t.platform ? " · " + t.platform : "");
+   content.innerHTML = items.slice().reverse().map(t => {
+   let heading =
+    t.type === "C+" ? "PhonePe Paid" :
+    t.type === "C-" ? "PhonePe Received" :
+    t.type === "ONLINE_WITHDRAWAL"
+      ? (t.platform + " Withdrawal")
+      : t.type === "SERVICE"
+        ? escapeHTML(t.serviceName || "")
+        : t.type + (t.platform ? " · " + t.platform : "");
 
       let details = "";
 
@@ -3192,7 +3195,7 @@ const todayReportDay = getReportDays(today(), today())[0] || {
 const todaySessions = todayReportDay.sessions || [];
 const allTodayTransactions = todaySessions.flatMap(s => s.transactions || []);
 const todayTransactions = allTodayTransactions.filter(
-  t => ["AEPS", "C+", "C-"].includes(t.type)
+  t => ["C+", "C-"].includes(t.type)
 );
 
 const todayWithdrawals = allTodayTransactions.filter(
@@ -3781,7 +3784,7 @@ function renderTodayCompleteHistory() {
     (session.transactions || []).forEach(t => {
       addRecord(
         t.type === "SERVICE" ? "Services" : "Transactions",
-        t.serviceName || t.type + (t.platform ? " · " + t.platform : ""),
+        t.serviceName || (   t.type === "C+" ? "PhonePe Paid" :   t.type === "C-" ? "PhonePe Received" :   t.type + (t.platform ? " · " + t.platform : "") ),
         todayDate,
         t.time,
         t.amount,
