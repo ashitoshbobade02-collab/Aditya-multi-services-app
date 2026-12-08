@@ -55,6 +55,7 @@ jobs:
       - name: Initialize Android project
         run: npx --yes @tauri-apps/cli@latest android init --ci
 
+      
       - name: Configure Android signing
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -115,7 +116,7 @@ jobs:
 
           p.write_text(s)
           print("Android release signing configured")
-          PY  
+          PY
 
       - name: Generate app icons
         run: npx --yes @tauri-apps/cli@latest icon src-tauri/icons/aditya-app-icon.png
