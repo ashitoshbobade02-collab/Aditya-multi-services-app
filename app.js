@@ -3784,7 +3784,9 @@ function renderTodayCompleteHistory() {
     (session.transactions || []).forEach(t => {
       addRecord(
         t.type === "SERVICE" ? "Services" : "Transactions",
-        t.serviceName || (   t.type === "C+" ? "PhonePe Paid" :   t.type === "C-" ? "PhonePe Received" :   t.type + (t.platform ? " · " + t.platform : "") ),
+        t.serviceName || (   t.type === "C+" ? "PhonePe Paid" : 
+                             t.type === "C-" ? "PhonePe Received" : 
+                             t.type + (t.platform ? " · " + t.platform : "") ),
         todayDate,
         t.time,
         t.amount,
