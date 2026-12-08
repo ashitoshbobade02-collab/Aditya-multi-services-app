@@ -55,6 +55,68 @@ jobs:
       - name: Initialize Android project
         run: npx --yes @tauri-apps/cli@latest android init --ci
 
+      - name: Configure Android signing
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cd src-tauri/gen/android
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aditya-release.jks"
+
+          {
+            echo "keyAlias=$KEY_ALIAS"
+            echo "password=$KEYSTORE_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/aditya-release.jks"
+          } > keystore.properties
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+
+          if "import java.io.FileInputStream" not in s:
+              s = "import java.io.FileInputStream\n" + s
+
+          if "import java.util.Properties" not in s:
+              s = "import java.util.Properties\n" + s
+
+          signing = '''
+              signingConfigs {
+                  create("release") {
+                      val propertiesFile = rootProject.file("keystore.properties")
+                      val properties = Properties()
+                      properties.load(FileInputStream(propertiesFile))
+                      keyAlias = properties["keyAlias"] as String
+                      keyPassword = properties["password"] as String
+                      storeFile = file(properties["storeFile"] as String)
+                      storePassword = properties["password"] as String
+                  }
+              }
+
+          '''
+
+          if "signingConfigs {" not in s:
+              if "    buildTypes {" not in s:
+                  raise SystemExit("Could not find buildTypes block")
+              s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
+
+          marker = 'getByName("release") {'
+          if "signingConfig = signingConfigs.getByName(\"release\")" not in s:
+              if marker not in s:
+                  raise SystemExit("Could not find release build type")
+              s = s.replace(
+                  marker,
+                  marker + '\n            signingConfig = signingConfigs.getByName("release")',
+                  1
+              )
+
+          p.write_text(s)
+          print("Android release signing configured")
+          PY  
+
       - name: Generate app icons
         run: npx --yes @tauri-apps/cli@latest icon src-tauri/icons/aditya-app-icon.png
 
